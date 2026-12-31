@@ -1,0 +1,33 @@
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src/human_msgs
+
+      - name: Every message is in CMakeLists.txt and in the README
+        working-directory: src/human_msgs
+        run: |
+          for f in msg/*.msg; do
+            grep -q "\"$f\"" CMakeLists.txt || { echo "$f is not in CMakeLists.txt"; exit 1; }
+            grep -q "($f)" README.md || { echo "$f is not in README.md"; exit 1; }
+          done
+
+      - name: Build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          apt-get update && rosdep update
+          rosdep install --from-paths src --ignore-src -y
+          colcon build --event-handlers console_cohesion+
